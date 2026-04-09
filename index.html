@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100vh; background: #1A1714; color: #EEEBE8;
+    font-family: -apple-system, "SF Pro Display", BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    transition: background 0.4s;
+  }
+  body.break-mode { background: #14171A; }
+  .mode-label {
+    font-size: 14px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 2px; color: #F59E0B; margin-bottom: 16px;
+    transition: color 0.4s;
+  }
+  body.break-mode .mode-label { color: #22C55E; }
+  .timer {
+    font-size: 80px; font-weight: 300; font-variant-numeric: tabular-nums;
+    margin-bottom: 32px; line-height: 1;
+  }
+  .controls { display: flex; gap: 12px; margin-bottom: 24px; }
+  .btn {
+    padding: 12px 32px; border: none; border-radius: 10px;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn:hover { transform: scale(1.03); }
+  .btn-start { background: #22C55E; color: #fff; }
+  .btn-pause { background: #EF4444; color: #fff; }
+  .btn-reset { background: transparent; border: 1px solid #3A3530; color: #827E7A; }
+  .stats { font-size: 13px; color: #827E7A; }
+  .progress-ring { margin-bottom: 20px; }
+  .progress-bg { stroke: #2A2520; }
+  .progress-fill { stroke: #F59E0B; transition: stroke-dashoffset 1s linear, stroke 0.4s; }
+  body.break-mode .progress-fill { stroke: #22C55E; }
+</style>
+</head>
+<body>
+  <div class="mode-label" id="modeLabel">집중 시간</div>
+  <svg class="progress-ring" width="200" height="200" viewBox="0 0 200 200">
+    <circle class="progress-bg" cx="100" cy="100" r="88" fill="none" stroke-width="6" />
+    <circle class="progress-fill" id="progressFill" cx="100" cy="100" r="88"
+      fill="none" stroke-width="6" stroke-linecap="round"
+      transform="rotate(-90 100 100)"
+      stroke-dasharray="553" stroke-dashoffset="0" />
+  </svg>
+  <div class="timer" id="timerDisplay">25:00</div>
+  <div class="controls">
+    <button class="btn btn-start" id="toggleBtn" onclick="toggle()">시작</button>
+    <button class="btn btn-reset" onclick="resetTimer()">리셋</button>
+  </div>
+  <div class="stats" id="stats">완료: 0세션 · 0분</div>
+
+<script>
+const WORK = 25 * 60, BREAK = 5 * 60, CIRCUM = 2 * Math.PI * 88;
+let mode = 'work', left = WORK, running = false, tid = null;
+let sessions = 0, totalMin = 0;
+
+function fmt(s) { return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function render() {
+  document.getElementById('timerDisplay').textContent = fmt(left);
+  document.getElementById('modeLabel').textContent = mode === 'work' ? '집중 시간' : '휴식 시간';
+  document.body.className = mode === 'break' ? 'break-mode' : '';
+  const total = mode === 'work' ? WORK : BREAK;
+  const offset = CIRCUM * (1 - left / total);
+  document.getElementById('progressFill').setAttribute('stroke-dashoffset', offset);
+  const btn = document.getElementById('toggleBtn');
+  btn.textContent = running ? '일시정지' : '시작';
+  btn.className = running ? 'btn btn-pause' : 'btn btn-start';
+  document.getElementById('stats').textContent = `완료: ${sessions}세션 · ${totalMin}분`;
+}
+function tick() {
+  if (--left <= 0) {
+    running = false; clearInterval(tid); tid = null;
+    if (mode === 'work') { sessions++; totalMin += 25; mode = 'break'; left = BREAK; }
+    else { mode = 'work'; left = WORK; }
+    try { if (window.Notification?.permission === 'granted') new Notification('Pomodoro', {body: mode==='work'?'집중 시간!':'휴식 시간!'}); } catch {}
+  }
+  render();
+}
+function toggle() { running = !running; running ? tid = setInterval(tick, 1000) : (clearInterval(tid), tid = null); render(); }
+function resetTimer() { running = false; clearInterval(tid); tid = null; mode = 'work'; left = WORK; render(); }
+render();
+
+// Alan SDK 연동 (OS 내에서 실행 시)
+if (window.parent !== window) {
+  window.addEventListener('message', (e) => {
+    if (e.data?.type === 'alan:lifecycle' && e.data.event === 'onDestroy') {
+      clearInterval(tid);
+    }
+  });
+}
+</script>
+</body>
+</html>
