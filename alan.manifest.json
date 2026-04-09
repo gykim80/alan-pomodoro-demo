@@ -1,0 +1,18 @@
+{
+  "id": "com.alan.pomodoro-demo",
+  "name": "Pomodoro Timer",
+  "version": "1.0.0",
+  "description": "집중력 향상을 위한 포모도로 타이머. 25분 집중 + 5분 휴식 사이클.",
+  "author": { "name": "Alan Team", "url": "https://github.com/gykim80" },
+  "url": "https://gykim80.github.io/alan-pomodoro-demo/",
+  "source": { "type": "github", "githubRepo": "gykim80/alan-pomodoro-demo" },
+  "icon": "./icon.png",
+  "window": { "defaultSize": { "width": 380, "height": 520 }, "resizable": true },
+  "category": "productivity",
+  "tags": ["timer", "focus", "productivity", "pomodoro"],
+  "permissions": [
+    { "name": "notification", "reason": "타이머 완료 알림", "required": true },
+    { "name": "storage", "reason": "세션 기록 저장", "required": true }
+  ],
+  "platform": { "minOSVersion": "1.0.0" }
+}
